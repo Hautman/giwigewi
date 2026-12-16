@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIM POS & Gudang — UMKM Giwi Gewi Bengkulu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f3f6f4;
+    }
+    /* Custom scrollbar for clean screenshot aesthetic */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e5ece8;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #15803d;
+      border-radius: 9999px;
+    }
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-label-area, #printable-label-area * {
+        visibility: visible;
+      }
+      #printable-label-area {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 420px;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification (Pengganti alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="bg-gradient-to-r from-emerald-800 via-emerald-700 to-green-700 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <!-- Citrus Kalamansi SVG Logo -->
+        <div class="w-11 h-11 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center shadow-inner shrink-0 border-2 border-amber-200">
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="13" r="8" fill="#f59e0b" stroke="#064e3b"/>
+            <path d="M12 5V13M12 13L17.5 16.5M12 13L6.5 16.5M12 13L17 8.5M12 13L7 8.5" stroke="#fef3c7" stroke-width="1.5"/>
+            <path d="M12 5C12 3 14.5 2 16 3C15.5 4.8 13.5 5.2 12 5Z" fill="#22c55e" stroke="#064e3b" stroke-width="1.4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">SIM UMKM Giwi Gewi</h1>
+            <span class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-amber-400 text-emerald-950 rounded-full">POS & Agro-SIM</span>
+          </div>
+          <p class="text-xs sm:text-sm text-emerald-100 flex items-center gap-1.5 mt-0.5">
+            <svg class="w-3.5 h-3.5 text-amber-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            Beringin Raya, Kec. Muara Bangka Hulu, Kota Bengkulu
+          </p>
+        </div>
+      </div>
+
+      <!-- Status & Live Clock -->
+      <div class="flex items-center justify-between md:justify-end gap-3 bg-emerald-900/50 px-3.5 py-2 rounded-xl border border-emerald-600/50">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-lime-400 animate-pulse"></span>
+          <span class="text-xs font-medium text-emerald-100">Kasir & Gudang Aktif</span>
+        </div>
+        <div class="h-4 w-px bg-emerald-600"></div>
+        <div class="text-right">
+          <div id="live-date" class="text-xs font-semibold text-amber-300">Rabu, 16 Des 2026</div>
+          <div id="live-clock" class="text-xs font-mono text-emerald-100">14:42:00 WIB</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-emerald-900/40 border-t border-emerald-600/40">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <nav class="flex space-x-1 sm:space-x-2 overflow-x-auto py-2 no-scrollbar" aria-label="Tabs">
+          <button onclick="switchTab('pemasaran')" id="tab-btn-pemasaran" class="tab-btn active-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-white text-emerald-900 shadow-sm">
+            <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            1. Dashboard &amp; Laporan Penjualan
+          </button>
+          <button onclick="switchTab('persediaan')" id="tab-btn-persediaan" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-emerald-100 hover:bg-emerald-800/70">
+            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+            2. Stok Gudang &amp; FEFO
+          </button>
+          <button onclick="switchTab('produksi')" id="tab-btn-produksi" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-emerald-100 hover:bg-emerald-800/70">
+            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            3. Produksi &amp; Kontrol Mutu
+          </button>
+          <button onclick="switchTab('rantaipasok')" id="tab-btn-rantaipasok" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all text-emerald-100 hover:bg-emerald-800/70">
+            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+            4. Label Traceability &amp; Rantai Pasok
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: DASHBOARD & LAPORAN PENJUALAN (SIM PEMASARAN)                -->
+    <!-- =================================================================== -->
+    <section id="panel-pemasaran" class="tab-panel space-y-6">
+      <!-- Section Banner -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-4 rounded-2xl border border-emerald-100 shadow-sm">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">Modul SIM Pemasaran</span>
+          <h2 class="text-lg font-bold text-slate-900 mt-1">Ringkasan Penjualan &amp; Analisis Perilaku Pelanggan</h2>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-500 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+          <span>Periode Laporan:</span>
+          <strong class="text-slate-800">Hari Ini (16 Desember 2026)</strong>
+        </div>
+      </div>
+
+      <!-- 4 KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase">Total Omzet Hari Ini</span>
+            <span class="p-2 bg-emerald-100 text-emerald-700 rounded-xl">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </span>
+          </div>
+          <div class="mt-3 text-2xl font-extrabold text-slate-900">Rp 2.850.000</div>
+          <div class="mt-1.5 flex items-center text-xs text-emerald-700 font-medium">
+            <span>▲ +14,2% dibanding kemarin</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase">Total Transaksi</span>
+            <span class="p-2 bg-amber-100 text-amber-700 rounded-xl">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+            </span>
+          </div>
+          <div class="mt-3 text-2xl font-extrabold text-slate-900">68 Transaksi</div>
+          <div class="mt-1.5 flex items-center text-xs text-slate-500">
+            <span>Rata-rata keranjang: <strong class="text-slate-700 ml-1">Rp 41.911</strong></span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase">Produk Terlaris</span>
+            <span class="p-2 bg-orange-100 text-orange-700 rounded-xl">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+            </span>
+          </div>
+          <div class="mt-3 text-lg font-extrabold text-slate-900 leading-snug">Sirup Kalamansi 500 ml</div>
+          <div class="mt-1.5 flex items-center text-xs text-amber-700 font-semibold">
+            <span>45% dari total volume terjual</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase">Pembayaran Dominan</span>
+            <span class="p-2 bg-sky-100 text-sky-700 rounded-xl">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+            </span>
+          </div>
+          <div class="mt-3 text-2xl font-extrabold text-slate-900">QRIS (68%)</div>
+          <div class="mt-1.5 flex items-center text-xs text-slate-500">
+            <span>Tunai: 22% • Transfer/Marketplace: 10%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row: Peak Hours + Best Sellers -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Interactive Peak Hours Bar Chart -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Grafik Jam Ramai Pembeli (Peak Hours)</h3>
+              <p class="text-xs text-slate-500">Distribusi jumlah transaksi gerai &amp; pesanan online pukul 09.00 – 19.00 WIB</p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 self-start">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span> Puncak: 12.00–14.00 &amp; 16.00–17.30
+            </span>
+          </div>
+
+          <!-- Interactive SVG Bar Chart Container -->
+          <div id="peak-hours-chart" class="w-full pt-2"></div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+            <div class="flex items-center gap-4">
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500 inline-block"></span> Jam Ramai (Peak Hour)</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-600 inline-block"></span> Jam Reguler</span>
+            </div>
+            <span class="italic text-slate-500">*Arahkan kursor/ketuk batang grafik untuk detail transaksi</span>
+          </div>
+        </div>
+
+        <!-- Best Selling Products Breakdown -->
+        <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Peringkat Produk Terlaris</h3>
+            <p class="text-xs text-slate-500 mb-4">Kontribusi penjualan berdasarkan varian kemasan Giwi Gewi</p>
+
+            <div class="space-y-4">
+              <!-- Item 1 -->
+              <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-100">
+                <div class="flex justify-between items-center text-sm font-bold text-slate-800">
+                  <span>1. Sirup Jeruk Kalamansi 500 ml</span>
+                  <span class="text-emerald-700">45% (48 btl)</span>
+                </div>
+                <div class="w-full bg-emerald-200/60 h-2.5 rounded-full mt-2 overflow-hidden">
+                  <div class="bg-emerald-600 h-2.5 rounded-full" style="width: 45%"></div>
+                </div>
+                <div class="flex justify-between text-[11px] text-slate-500 mt-1.5">
+                  <span>Omzet: Rp 1.440.000 (@Rp 30.000)</span>
+                  <span class="font-semibold text-emerald-700">Favorit Oleh-Oleh</span>
+                </div>
+              </div>
+
+              <!-- Item 2 -->
+              <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-100">
+                <div class="flex justify-between items-center text-sm font-bold text-slate-800">
+                  <span>2. Sirup Jeruk Kalamansi 250 ml</span>
+                  <span class="text-amber-700">30% (32 btl)</span>
+                </div>
+                <div class="w-full bg-amber-200/60 h-2.5 rounded-full mt-2 overflow-hidden">
+                  <div class="bg-amber-500 h-2.5 rounded-full" style="width: 30%"></div>
+                </div>
+                <div class="flex justify-between text-[11px] text-slate-500 mt-1.5">
+                  <span>Omzet: Rp 576.000 (@Rp 18.000)</span>
+                  <span class="font-semibold text-amber-700">Kemasan Praktis</span>
+                </div>
+              </div>
+
+              <!-- Item 3 -->
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                <div class="flex justify-between items-center text-sm font-bold text-slate-800">
+                  <span>3. Sirup Jeruk Kalamansi 1000 ml</span>
+                  <span class="text-slate-700">15% (14 btl)</span>
+                </div>
+                <div class="w-full bg-slate-200 h-2.5 rounded-full mt-2 overflow-hidden">
+                  <div class="bg-teal-600 h-2.5 rounded-full" style="width: 15%"></div>
+                </div>
+                <div class="flex justify-between text-[11px] text-slate-500 mt-1.5">
+                  <span>Omzet: Rp 630.000 (@Rp 45.000)</span>
+                  <span>Segmen Rumah Tangga/Kafe</span>
+                </div>
+              </div>
+
+              <!-- Item 4 -->
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                <div class="flex justify-between items-center text-sm font-bold text-slate-800">
+                  <span>4. Cokelat Isi Kalamansi Giwi Gewi</span>
+                  <span class="text-slate-700">10% (12 pcs)</span>
+                </div>
+                <div class="w-full bg-slate-200 h-2.5 rounded-full mt-2 overflow-hidden">
+                  <div class="bg-orange-500 h-2.5 rounded-full" style="width: 10%"></div>
+                </div>
+                <div class="flex justify-between text-[11px] text-slate-500 mt-1.5">
+                  <span>Omzet: Rp 204.000 (@Rp 17.000)</span>
+                  <span>Produk Bundling</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 bg-emerald-900 text-emerald-50 p-3 rounded-xl text-xs leading-relaxed">
+            <strong class="text-amber-300">Rekomendasi Keputusan 4P:</strong> Perbanyak stok varian 500 ml &amp; jadwalkan promo <em>bundling</em> sebelum pukul 12.00 WIB.
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Transactions Table -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Riwayat Transaksi Kasir Terakhir</h3>
+            <p class="text-xs text-slate-500">Log transaksi otomatis dari aplikasi Kasir POS Giwi Gewi</p>
+          </div>
+          <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
+            6 Struk Terbaru Ditampilkan
+          </span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4 font-bold">Kode Struk</th>
+                <th class="py-3 px-4 font-bold">Waktu</th>
+                <th class="py-3 px-4 font-bold">Detail Item Dibeli</th>
+                <th class="py-3 px-4 font-bold text-right">Total Bayar</th>
+                <th class="py-3 px-4 font-bold text-center">Metode Bayar</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-sm">
+              <tr class="hover:bg-slate-50/80">
+                <td class="py-3 px-4 font-mono font-semibold text-emerald-800">#GG-261216-068</td>
+                <td class="py-3 px-4 text-slate-600">14:35 WIB</td>
+                <td class="py-3 px-4 font-medium text-slate-800">2x Sirup Kalamansi 500 ml, 1x Cokelat Kalamansi</td>
+                <td class="py-3 px-4 text-right font-bold text-slate-900">Rp 77.000</td>
+                <td class="py-3 px-4 text-center"><span class="px-2.5 py-1 text-xs font-bold rounded-full bg-sky-100 text-sky-800">QRIS</span></td>
+              </tr>
+              <tr class="hover:bg-slate-50/80">
+                <td class="py-3 px-4 font-mono font-semibold text-emerald-800">#GG-261216-067</td>
+                <td class="py-3 px-4 text-slate-600">14:12 WIB</td>
+                <td class="py-3 px-4 font-medium text-slate-800">3x Sirup Kalamansi 500 ml (Paket Oleh-Oleh)</td>
+                <td class="py-3 px-4 text-right font-bold text-slate-900">Rp 87.000</td>
+                <td class="py-3 px-4 text-center"><span class="px-2.5 py-1 text-xs font-bold rounded-full bg-sky-100 text-sky-800">QRIS</span></td>
+              </tr>
+              <tr class="hover:bg-slate-50/80">
+                <td class="py-3 px-4 font-mono font-semibold text-emerald-800">#GG-261216-066</td>
+                <td class="py-3 px-4 text-slate-600">13:48 WIB</td>
+                <td class="py-3 px-4 font-medium text-slate-800">1x Sirup Kalamansi 1000 ml</td>
+                <td class="py-3 px-4 text-right font-bold text-slate-900">Rp 45.000</td>
+                <td class="py-3 px-4 text-center"><span class="px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800">Tunai</span></td>
+              </tr>
+              <tr class="hover:bg-slate-50/80">
+                <td class="py-3 px-4 font-mono font-semibold text-emerald-800">#GG-261216-065</td>
+                <td class="py-3 px-4 text-slate-600">13:20 WIB</td>
+                <td class="py-3 px-4 font-medium text-slate-800">2x Sirup Kalamansi 250 ml</td>
+                <td class="py-3 px-4 text-right font-bold text-slate-900">Rp 36.000</td>
+                <td class="py-3 px-4 text-center"><span class="px-2.5 py-1 text-xs font-bold rounded-full bg-sky-100 text-sky-800">QRIS</span></td>
+              </tr>
+              <tr class="hover:bg-slate-50/80">
+                <td class="py-3 px-4 font-mono font-semibold text-emerald-800">#GG-261216-064</td>
+                <td class="py-3 px-4 text-slate-600">12:55 WIB</td>
+                <td class="py-3 px-4 font-medium text-slate-800">4x Sirup Kalamansi 500 ml (Order Shopee)</td>
+                <td class="py-3 px-4 text-right font-bold text-slate-900">Rp 120.000</td>
+                <td class="py-3 px-4 text-center"><span class="px-2.5 py-1 text-xs font-bold rounded-full bg-orange-100 text-orange-800">ShopeePay</span></td>
+              </tr>
+              <tr class="hover:bg-slate-50/80">
+                <td class="py-3 px-4 font-mono font-semibold text-emerald-800">#GG-261216-063</td>
+                <td class="py-3 px-4 text-slate-600">12:30 WIB</td>
+                <td class="py-3 px-4 font-medium text-slate-800">1x Sirup Kalamansi 500 ml, 1x Sirup 250 ml</td>
+                <td class="py-3 px-4 text-right font-bold text-slate-900">Rp 48.000</td>
+                <td class="py-3 px-4 text-center"><span class="px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800">Tunai</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: STOK GUDANG & FEFO (SIM PERSEDIAAN)                          -->
+    <!-- =================================================================== -->
+    <section id="panel-persediaan" class="tab-panel hidden space-y-6">
+      <!-- Section Banner -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-4 rounded-2xl border border-emerald-100 shadow-sm">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-2.5 py-1 rounded-lg">Modul SIM Persediaan</span>
+          <h2 class="text-lg font-bold text-slate-900 mt-1">Manajemen Stok Bahan Baku (FEFO) &amp; Inventaris Produk Jadi</h2>
+        </div>
+        <div class="text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+          Metode Rotasi Buah Segar: <strong class="text-emerald-700">FEFO (First Expired First Out)</strong>
+        </div>
+      </div>
+
+      <!-- ROP Warning Alert Card -->
+      <div class="bg-gradient-to-r from-amber-50 via-orange-50 to-red-50 border-l-4 border-amber-500 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-start gap-3.5">
+          <div class="p-2.5 bg-amber-500 text-white rounded-xl shrink-0 mt-0.5 shadow-sm">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2 py-0.5 text-[11px] font-extrabold uppercase bg-red-600 text-white rounded-md">Peringatan ROP (Reorder Point)</span>
+              <h3 class="text-base font-extrabold text-slate-900">Stok Jeruk Kalamansi Segar Mendekati Batas Aman!</h3>
+            </div>
+            <p class="text-sm text-slate-700 mt-1">
+              Total sisa stok gabungan <strong>Jeruk Kalamansi Segar (Batch KLM-B01 &amp; KLM-B02)</strong> saat ini tersisa <strong class="text-red-700 text-base">28 kg</strong> (di bawah batas ROP <strong class="text-slate-900">30 kg</strong> untuk <em>lead time</em> 2 hari). Segera lakukan pemesanan ulang ke Petani Mitra Bengkulu sesuai perhitungan EOQ.
+            </p>
+          </div>
+        </div>
+        <button onclick="showToast('Draft Purchase Order (PO) ke Kelompok Tani Kalamansi Bengkulu berhasil dibuat!')" class="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-colors whitespace-nowrap self-start md:self-center">
+          + Buat Pesanan Ulang (PO)
+        </button>
+      </div>
+
+      <!-- Raw Material FEFO Table -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Stok Bahan Baku Gudang — Urutan FEFO (First Expired First Out)</h3>
+            <p class="text-xs text-slate-500">Diurutkan otomatis berdasarkan tanggal kedaluwarsa terdekat untuk mencegah pembusukan buah segar</p>
+          </div>
+          <span class="text-xs font-semibold text-amber-800 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200">
+            Total Jeruk Segar: 28 kg (ROP: 30 kg)
+          </span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-emerald-800 text-white text-xs uppercase tracking-wider">
+                <th class="py-3 px-4 font-bold">Kode Batch</th>
+                <th class="py-3 px-4 font-bold">Nama Bahan Baku</th>
+                <th class="py-3 px-4 font-bold">Tanggal Masuk</th>
+                <th class="py-3 px-4 font-bold">Tanggal Kedaluwarsa</th>
+                <th class="py-3 px-4 font-bold text-right">Sisa Stok</th>
+                <th class="py-3 px-4 font-bold text-center">Status &amp; Urutan FEFO</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 text-sm">
+              <tr class="bg-amber-50/70 hover:bg-amber-50">
+                <td class="py-3.5 px-4 font-mono font-bold text-amber-900">KLM-B01</td>
+                <td class="py-3.5 px-4">
+                  <div class="font-bold text-slate-900">Jeruk Kalamansi Segar (Matang Penuh)</div>
+                  <div class="text-xs text-slate-500">Pemasok: Kebun Tani Pondok Kelapa</div>
+                </td>
+                <td class="py-3.5 px-4 text-slate-700">14 Des 2026</td>
+                <td class="py-3.5 px-4 font-bold text-red-700">17 Des 2026 (Besok)</td>
+                <td class="py-3.5 px-4 text-right font-extrabold text-slate-900">12 kg</td>
+                <td class="py-3.5 px-4 text-center">
+                  <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold bg-red-100 text-red-800 border border-red-200">
+                    Prioritas Olah (FEFO #1)
+                  </span>
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-3.5 px-4 font-mono font-bold text-emerald-800">KLM-B02</td>
+                <td class="py-3.5 px-4">
+                  <div class="font-bold text-slate-900">Jeruk Kalamansi Segar (Hijau Segar)</div>
+                  <div class="text-xs text-slate-500">Pemasok: Kelompok Tani Bentiring</div>
+                </td>
+                <td class="py-3.5 px-4 text-slate-700">15 Des 2026</td>
+                <td class="py-3.5 px-4 font-semibold text-slate-800">20 Des 2026</td>
+                <td class="py-3.5 px-4 text-right font-extrabold text-slate-900">16 kg</td>
+                <td class="py-3.5 px-4 text-center">
+                  <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                    Aman (FEFO #2)
+                  </span>
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-3.5 px-4 font-mono font-bold text-slate-700">GLA-009</td>
+                <td class="py-3.5 px-4">
+                  <div class="font-bold text-slate-900">Gula Pasir Murni Kristal Putih</div>
+                  <div class="text-xs text-slate-500">Bahan Tambahan Pemanis Alami</div>
+                </td>
+                <td class="py-3.5 px-4 text-slate-700">10 Des 2026</td>
+                <td class="py-3.5 px-4 text-slate-700">10 Des 2027</td>
+                <td class="py-3.5 px-4 text-right font-extrabold text-slate-900">45 kg</td>
+                <td class="py-3.5 px-4 text-center">
+                  <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
+                    Aman
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Finished Goods Stock Table (Interactive) -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Stok Produk Jadi Siap Jual (Etalase Gerai &amp; Gudang)</h3>
+            <p class="text-xs text-slate-500">Gunakan tombol (+) atau (-) untuk simulasi penyesuaian stok masuk dari produksi atau barang keluar</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4 font-bold">Kode Batch</th>
+                <th class="py-3 px-4 font-bold">Varian Produk Jadi</th>
+                <th class="py-3 px-4 font-bold">Tgl Produksi</th>
+                <th class="py-3 px-4 font-bold">Tgl Kedaluwarsa</th>
+                <th class="py-3 px-4 font-bold text-right">Harga Jual</th>
+                <th class="py-3 px-4 font-bold text-center">Stok Tersedia</th>
+                <th class="py-3 px-4 font-bold text-center">Aksi Stok</th>
+              </tr>
+            </thead>
+            <tbody id="finished-goods-tbody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: PRODUKSI & KONTROL MUTU (SIM PRODUKSI)                       -->
+    <!-- =================================================================== -->
+    <section id="panel-produksi" class="tab-panel hidden space-y-6">
+      <!-- Section Banner -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-4 rounded-2xl border border-emerald-100 shadow-sm">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">Modul SIM Produksi</span>
+          <h2 class="text-lg font-bold text-slate-900 mt-1">Pencatatan Alur Produksi (IPO), Kontrol Mutu &amp; Kalkulator EOQ/ROP</h2>
+        </div>
+        <div class="text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+          Standar Suhu Pasteurisasi: <strong class="text-amber-700">70°C – 75°C</strong>
+        </div>
+      </div>
+
+      <!-- Production Log + QC Checklist Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Form & Log Pencatatan Batch Produksi Harian -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-5">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Input Pencatatan Batch Produksi Harian (IPO)</h3>
+            <p class="text-xs text-slate-500">Mencatat konversi bahan baku segar (Input) menjadi botol sirup siap jual (Output)</p>
+          </div>
+
+          <form id="production-form" onsubmit="addProductionBatch(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Kode Batch Produksi</label>
+              <input type="text" id="prod-batch-code" value="KLM-161226-02" required class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Varian Kemasan Output</label>
+              <select id="prod-variant" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                <option value="Sirup Kalamansi 500 ml">Sirup Kalamansi 500 ml</option>
+                <option value="Sirup Kalamansi 250 ml">Sirup Kalamansi 250 ml</option>
+                <option value="Sirup Kalamansi 1000 ml">Sirup Kalamansi 1000 ml</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Input Jeruk Kalamansi (kg)</label>
+              <input type="number" id="prod-input-kg" value="15" min="1" required class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Output Produk Jadi (Botol)</label>
+              <input type="number" id="prod-output-btl" value="42" min="1" required class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div class="sm:col-span-2 flex justify-end pt-1">
+              <button type="submit" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-colors">
+                + Simpan Log Produksi &amp; Tambah ke Stok
+              </button>
+            </div>
+          </form>
+
+          <!-- Log Table -->
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Log Batch Produksi Terakhir</h4>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                    <th class="py-2.5 px-3 font-bold">Batch</th>
+                    <th class="py-2.5 px-3 font-bold">Input Bahan</th>
+                    <th class="py-2.5 px-3 font-bold">Proses</th>
+                    <th class="py-2.5 px-3 font-bold">Output Jadi</th>
+                  </tr>
+                </thead>
+                <tbody id="production-log-tbody" class="divide-y divide-slate-100">
+                  <tr>
+                    <td class="py-2.5 px-3 font-mono font-bold text-emerald-800">KLM-161226-01</td>
+                    <td class="py-2.5 px-3 text-slate-700">20 kg Jeruk + 12 kg Gula</td>
+                    <td class="py-2.5 px-3 text-slate-600">Pasteurisasi 72°C (8 mnt)</td>
+                    <td class="py-2.5 px-3 font-bold text-slate-900">55 Botol (500 ml)</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 px-3 font-mono font-bold text-emerald-800">KLM-151226-02</td>
+                    <td class="py-2.5 px-3 text-slate-700">12 kg Jeruk + 7 kg Gula</td>
+                    <td class="py-2.5 px-3 text-slate-600">Pasteurisasi 71°C (8 mnt)</td>
+                    <td class="py-2.5 px-3 font-bold text-slate-900">60 Botol (250 ml)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Quality Control (QC) Checklist -->
+        <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Checklist Kontrol Mutu (QC) Harian</h3>
+                <p class="text-xs text-slate-500">Verifikasi parameter kritis sebelum pengemasan</p>
+              </div>
+              <span class="px-2.5 py-1 text-xs font-extrabold bg-emerald-100 text-emerald-800 rounded-full">4/4 Lulus QC</span>
+            </div>
+
+            <div class="space-y-3 mt-4">
+              <label class="flex items-start gap-3 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 cursor-pointer">
+                <input type="checkbox" checked class="mt-1 w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500" />
+                <div class="flex-1">
+                  <div class="flex justify-between items-center">
+                    <span class="text-sm font-bold text-slate-900">1. Tingkat Kematangan &amp; Sortasi Buah</span>
+                    <span class="text-[11px] font-bold text-emerald-700 bg-white px-2 py-0.5 rounded border border-emerald-200">Lulus Sortasi</span>
+                  </div>
+                  <p class="text-xs text-slate-600 mt-0.5">Jeruk segar tidak busuk, bebas jamur, dan biji terpisah sempurna (tidak pahit).</p>
+                </div>
+              </label>
+
+              <label class="flex items-start gap-3 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 cursor-pointer">
+                <input type="checkbox" checked class="mt-1 w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500" />
+                <div class="flex-1">
+                  <div class="flex justify-between items-center">
+                    <span class="text-sm font-bold text-slate-900">2. Suhu Pemasakan / Pasteurisasi</span>
+                    <span class="text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">72°C — Lulus</span>
+                  </div>
+                  <p class="text-xs text-slate-600 mt-0.5">Suhu terjaga di rentang aman 70–75°C selama 8 menit untuk membunuh mikroba.</p>
+                </div>
+              </label>
+
+              <label class="flex items-start gap-3 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 cursor-pointer">
+                <input type="checkbox" checked class="mt-1 w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500" />
+                <div class="flex-1">
+                  <div class="flex justify-between items-center">
+                    <span class="text-sm font-bold text-slate-900">3. Kadar Gula / Kekentalan (°Brix)</span>
+                    <span class="text-[11px] font-bold text-emerald-700 bg-white px-2 py-0.5 rounded border border-emerald-200">65° Brix</span>
+                  </div>
+                  <p class="text-xs text-slate-600 mt-0.5">Menggunakan gula pasir murni sebagai pengawet alami tanpa pemanis buatan.</p>
+                </div>
+              </label>
+
+              <label class="flex items-start gap-3 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 cursor-pointer">
+                <input type="checkbox" checked class="mt-1 w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500" />
+                <div class="flex-1">
+                  <div class="flex justify-between items-center">
+                    <span class="text-sm font-bold text-slate-900">4. Kebersihan &amp; Segel Kemasan Botol</span>
+                    <span class="text-[11px] font-bold text-emerald-700 bg-white px-2 py-0.5 rounded border border-emerald-200">Steril &amp; Rapat</span>
+                  </div>
+                  <p class="text-xs text-slate-600 mt-0.5">Botol dicuci bersih, dikeringkan, diisi higienis, dan tutup tersegel rapat.</p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 flex justify-between">
+            <span>Penanggung Jawab QC: <strong>Bagian Produksi Giwi Gewi</strong></span>
+            <span class="text-emerald-700 font-semibold">Tercatat Otomatis</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive EOQ & ROP Calculator -->
+      <div class="bg-white rounded-2xl p-5 border border-amber-200 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-md">Simulasi Perencanaan Persediaan</span>
+            <h3 class="text-base font-bold text-slate-900 mt-1">Kalkulator Otomatis EOQ (Economic Order Quantity) &amp; ROP (Reorder Point)</h3>
+          </div>
+          <span class="text-xs text-slate-500">Bahan Baku: <strong>Jeruk Kalamansi Segar</strong></span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4 items-center">
+          <!-- Inputs -->
+          <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Kebutuhan Tahunan / D (kg/tahun)</label>
+              <input type="number" id="eoq-d" value="9000" oninput="calculateEOQ()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              <span class="text-[11px] text-slate-400">Contoh: 30 kg/hari × 300 hari = 9.000 kg</span>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Biaya Sekali Pesan / S (Rp)</label>
+              <input type="number" id="eoq-s" value="50000" oninput="calculateEOQ()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              <span class="text-[11px] text-slate-400">Ongkos angkut &amp; administrasi pesan</span>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Biaya Simpan / H (Rp/kg/tahun)</label>
+              <input type="number" id="eoq-h" value="2000" oninput="calculateEOQ()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              <span class="text-[11px] text-slate-400">Perawatan ruang simpan &amp; penyusutan</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Pakai/Hari (d)</label>
+                <input type="number" id="rop-d" value="30" oninput="calculateEOQ()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Lead Time (L)</label>
+                <input type="number" id="rop-l" value="2" oninput="calculateEOQ()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Output Results -->
+          <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="bg-emerald-900 text-white p-4 rounded-2xl shadow-sm">
+              <div class="text-xs font-semibold text-emerald-200 uppercase">Hasil EOQ Optimal</div>
+              <div id="eoq-result" class="text-2xl font-extrabold text-amber-300 mt-1">670,8 kg</div>
+              <p class="text-[11px] text-emerald-100 mt-1.5 leading-relaxed">
+                Kuantitas pesan paling hemat biaya (<span id="eoq-freq">13,4</span> kali pesan/tahun).
+              </p>
+            </div>
+            <div class="bg-amber-500 text-emerald-950 p-4 rounded-2xl shadow-sm">
+              <div class="text-xs font-bold text-emerald-950/80 uppercase">Titik Pesan Ulang (ROP)</div>
+              <div id="rop-result" class="text-2xl font-extrabold text-emerald-950 mt-1">60 kg</div>
+              <p class="text-[11px] text-emerald-950/90 mt-1.5 leading-relaxed font-medium">
+                Wajib pesan ulang saat sisa stok di gudang menyentuh angka ini.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: LABEL TRACEABILITY & RANTAI PASOK (SIM RANTAI PASOK)         -->
+    <!-- =================================================================== -->
+    <section id="panel-rantaipasok" class="tab-panel hidden space-y-6">
+      <!-- Section Banner -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-4 rounded-2xl border border-emerald-100 shadow-sm">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">Modul SIM Rantai Pasok</span>
+          <h2 class="text-lg font-bold text-slate-900 mt-1">Peta Aliran Rantai Pasok &amp; Generator Label Traceability (QR Code)</h2>
+        </div>
+        <div class="text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+          Standar Pelacakan: <strong class="text-emerald-700">Kode Batch &amp; QR Code Kemasan</strong>
+        </div>
+      </div>
+
+      <!-- 4-Stage Supply Chain Flow Visualization -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+        <h3 class="text-base font-bold text-slate-900 mb-1">Alur Informasi Rantai Pasok Hulu ke Hilir (UMKM Giwi Gewi)</h3>
+        <p class="text-xs text-slate-500 mb-5">Setiap perpindahan barang dicatat dalam sistem agar riwayat bahan baku dapat ditelusuri</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 relative">
+          <!-- Stage 1 -->
+          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col justify-between relative">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="w-7 h-7 rounded-full bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center">1</span>
+                <span class="text-[11px] font-bold uppercase text-emerald-800 bg-white px-2 py-0.5 rounded-md border border-emerald-200">Hulu / Pemasok</span>
+              </div>
+              <h4 class="font-bold text-slate-900 text-sm">Petani Kalamansi Bengkulu</h4>
+              <p class="text-xs text-slate-600 mt-1">Kebun Mitra Pondok Kelapa &amp; Bentiring.</p>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-emerald-200/80 text-[11px] text-slate-700">
+              <strong>Data Dicatat:</strong> Nama petani, tgl panen, berat bersih (kg), tingkat kesegaran, harga beli.
+            </div>
+          </div>
+
+          <!-- Stage 2 -->
+          <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col justify-between relative">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="w-7 h-7 rounded-full bg-amber-600 text-white text-xs font-extrabold flex items-center justify-center">2</span>
+                <span class="text-[11px] font-bold uppercase text-amber-900 bg-white px-2 py-0.5 rounded-md border border-amber-200">Pengolahan</span>
+              </div>
+              <h4 class="font-bold text-slate-900 text-sm">Rumah Produksi Giwi Gewi</h4>
+              <p class="text-xs text-slate-600 mt-1">Beringin Raya, Kota Bengkulu.</p>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-amber-200/80 text-[11px] text-slate-700">
+              <strong>Data Dicatat:</strong> Kode Batch, rendemen sari jeruk, suhu pasteurisasi (72°C), tgl produksi &amp; exp.
+            </div>
+          </div>
+
+          <!-- Stage 3 -->
+          <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 flex flex-col justify-between relative">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="w-7 h-7 rounded-full bg-sky-700 text-white text-xs font-extrabold flex items-center justify-center">3</span>
+                <span class="text-[11px] font-bold uppercase text-sky-900 bg-white px-2 py-0.5 rounded-md border border-sky-200">Distribusi</span>
+              </div>
+              <h4 class="font-bold text-slate-900 text-sm">Gerai &amp; Mitra Oleh-Oleh</h4>
+              <p class="text-xs text-slate-600 mt-1">Toko Utama, Sentra Oleh-Oleh &amp; Shopee.</p>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-sky-200/80 text-[11px] text-slate-700">
+              <strong>Data Dicatat:</strong> Jumlah botol konsinyasi per mitra, stok etalase, nomor resi ekspedisi.
+            </div>
+          </div>
+
+          <!-- Stage 4 -->
+          <div class="p-4 rounded-2xl bg-purple-50 border border-purple-200 flex flex-col justify-between relative">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="w-7 h-7 rounded-full bg-purple-700 text-white text-xs font-extrabold flex items-center justify-center">4</span>
+                <span class="text-[11px] font-bold uppercase text-purple-900 bg-white px-2 py-0.5 rounded-md border border-purple-200">Hilir / Akhir</span>
+              </div>
+              <h4 class="font-bold text-slate-900 text-sm">Konsumen &amp; Wisatawan</h4>
+              <p class="text-xs text-slate-600 mt-1">Pembeli langsung &amp; pelanggan luar kota.</p>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-purple-200/80 text-[11px] text-slate-700">
+              <strong>Data Dicatat:</strong> Struk transaksi POS, varian terjual, scan QR Code pelacakan mutu.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Label Traceability Customizer & Preview -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Form Controls -->
+        <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Kustomisasi Label Kemasan</h3>
+            <p class="text-xs text-slate-500">Ubah data di bawah untuk memperbarui pratinjau label &amp; QR Code secara otomatis</p>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Varian Ukuran Kemasan</label>
+              <select id="lbl-variant" onchange="updateLabelPreview()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                <option value="ISI BERSIH: 500 ml">Botol Sedang — 500 ml (Best Seller)</option>
+                <option value="ISI BERSIH: 250 ml">Botol Praktis — 250 ml</option>
+                <option value="ISI BERSIH: 1000 ml">Botol Keluarga — 1000 ml</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Kode Batch Produksi</label>
+              <input type="text" id="lbl-batch" value="KLM-161226-01" oninput="updateLabelPreview()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Produksi</label>
+                <input type="text" id="lbl-prod-date" value="16 Desember 2026" oninput="updateLabelPreview()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Baik Sebelum (Exp)</label>
+                <input type="text" id="lbl-exp-date" value="16 Juni 2027" oninput="updateLabelPreview()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Asal Kebun / Pemasok Utama</label>
+              <input type="text" id="lbl-supplier" value="Kelompok Tani Kalamansi Pondok Kelapa, Bengkulu" oninput="updateLabelPreview()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+          </div>
+
+          <div class="pt-2 flex flex-wrap gap-2.5">
+            <button onclick="downloadLabelPNG()" class="flex-1 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              Unduh Gambar Label (PNG)
+            </button>
+            <button onclick="window.print()" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-emerald-950 text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-colors flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+              Cetak
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Label Card Preview -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-bold text-slate-900">Pratinjau Kartu Label Kemasan &amp; QR Code</h3>
+            <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">Siap Screenshot / Cetak</span>
+          </div>
+
+          <!-- Printable / Capturable Label Box -->
+          <div id="printable-label-area" class="rounded-2xl border-2 border-emerald-700 bg-gradient-to-br from-amber-50 via-yellow-50 to-emerald-50 p-5 shadow-md">
+            <!-- Label Top Header -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b-2 border-emerald-700">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-full bg-emerald-800 text-amber-300 flex items-center justify-center font-extrabold text-sm border-2 border-amber-400 shrink-0">
+                  GG
+                </div>
+                <div>
+                  <div class="text-base sm:text-lg font-extrabold text-emerald-950 tracking-tight leading-none">GIWI GEWI</div>
+                  <div class="text-[11px] font-bold text-amber-800 tracking-wider uppercase mt-0.5">Sirup Jeruk Kalamansi Asli Bengkulu</div>
+                </div>
+              </div>
+              <span id="prev-variant" class="px-3 py-1 bg-emerald-800 text-amber-300 text-xs font-extrabold rounded-lg self-start sm:self-center">
+                ISI BERSIH: 500 ml
+              </span>
+            </div>
+
+            <!-- Label Body -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 pt-3.5 items-center">
+              <div class="sm:col-span-8 space-y-2 text-xs text-slate-800">
+                <p class="leading-relaxed">
+                  <strong class="text-emerald-950">Komposisi:</strong> Sari buah jeruk kalamansi segar pilihan (<em>Citrus microcarpa</em>), gula pasir murni, air terfiltrasi. <span class="font-semibold text-emerald-800">Tanpa pengawet &amp; pemanis buatan.</span>
+                </p>
+
+                <div class="bg-white/90 p-2.5 rounded-xl border border-emerald-200 space-y-1">
+                  <div class="flex justify-between">
+                    <span class="text-slate-500 font-medium">Kode Batch Produksi:</span>
+                    <span id="prev-batch" class="font-mono font-extrabold text-emerald-900">KLM-161226-01</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-500 font-medium">Tanggal Produksi:</span>
+                    <span id="prev-prod-date" class="font-bold text-slate-900">16 Desember 2026</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-500 font-medium">Baik Sebelum (Exp):</span>
+                    <span id="prev-exp-date" class="font-bold text-red-700">16 Juni 2027</span>
+                  </div>
+                </div>
+
+                <p class="text-[11px] text-slate-700">
+                  <strong>Sumber Bahan Baku:</strong> <span id="prev-supplier">Kelompok Tani Kalamansi Pondok Kelapa, Bengkulu</span>
+                </p>
+                <p class="text-[11px] text-slate-600">
+                  <strong>Diproduksi Oleh:</strong> UMKM Giwi Gewi, Beringin Raya, Kota Bengkulu • P-IRT &amp; Halal Certified
+                </p>
+              </div>
+
+              <!-- Real QR Code Container -->
+              <div class="sm:col-span-4 flex flex-col items-center justify-center bg-white p-3 rounded-xl border border-emerald-300 shadow-inner">
+                <div id="qrcode-box" class="p-1 bg-white"></div>
+                <span class="text-[10px] font-extrabold text-emerald-900 uppercase tracking-wider mt-2 text-center">Scan Traceability</span>
+                <span class="text-[9.5px] text-slate-500 text-center leading-tight mt-0.5">Lacak riwayat panen &amp; batch produksi</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Sistem Informasi Manajemen (SIM) Terpadu — Studi Kasus UMKM Jeruk Kalamansi <strong>Giwi Gewi</strong> Kota Bengkulu</span>
+      <span>Proyek UAS Sistem Informasi Manajemen 2026</span>
+    </div>
+  </footer>
+
+  <!-- Interactive JavaScript Logic -->
+  <script>
+    // 1. Live Clock & Date Updater
+    function updateClock() {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/\./g, ':');
+      document.getElementById('live-clock').textContent = timeStr + ' WIB';
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // 2. Tab Navigation Switcher
+    function switchTab(tabName) {
+      // Hide all panels
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.add('hidden');
+      });
+      // Reset all tab buttons
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-white', 'text-emerald-900', 'shadow-sm');
+        btn.classList.add('text-emerald-100', 'hover:bg-emerald-800/70');
+        const svg = btn.querySelector('svg');
+        if (svg) {
+          svg.classList.remove('text-amber-600');
+          svg.classList.add('text-amber-300');
+        }
+      });
+
+      // Show selected panel
+      document.getElementById('panel-' + tabName).classList.remove('hidden');
+
+      // Highlight active button
+      const activeBtn = document.getElementById('tab-btn-' + tabName);
+      activeBtn.classList.remove('text-emerald-100', 'hover:bg-emerald-800/70');
+      activeBtn.classList.add('bg-white', 'text-emerald-900', 'shadow-sm');
+      const activeSvg = activeBtn.querySelector('svg');
+      if (activeSvg) {
+        activeSvg.classList.remove('text-amber-300');
+        activeSvg.classList.add('text-amber-600');
+      }
+    }
+
+    // 3. Toast Message Utility (Replaces alert())
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'bg-emerald-900 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-xl shadow-lg border border-emerald-700 flex items-center gap-2.5 transition-all duration-300 transform translate-y-0 opacity-100';
+      toast.innerHTML = `
+        <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+        </svg>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // 4. Interactive SVG Bar Chart for Peak Hours (09.00 - 19.00 WIB)
+    const peakHoursData = [
+      { hour: '09:00', tx: 3, omzet: 'Rp 120.000', peak: false },
+      { hour: '10:00', tx: 4, omzet: 'Rp 165.000', peak: false },
+      { hour: '11:00', tx: 5, omzet: 'Rp 210.000', peak: false },
+      { hour: '12:00', tx: 11, omzet: 'Rp 465.000', peak: true },
+      { hour: '13:00', tx: 12, omzet: 'Rp 510.000', peak: true },
+      { hour: '14:00', tx: 7, omzet: 'Rp 290.000', peak: false },
+      { hour: '15:00', tx: 5, omzet: 'Rp 205.000', peak: false },
+      { hour: '16:00', tx: 9, omzet: 'Rp 385.000', peak: true },
+      { hour: '17:00', tx: 8, omzet: 'Rp 340.000', peak: true },
+      { hour: '18:00', tx: 3, omzet: 'Rp 115.000', peak: false },
+      { hour: '19:00', tx: 1, omzet: 'Rp 45.000', peak: false }
+    ];
+
+    function renderPeakHoursChart() {
+      const container = document.getElementById('peak-hours-chart');
+      const maxTx = 14;
+      let barsHtml = `
+        <div class="relative">
+          <!-- Tooltip Box -->
+          <div id="chart-tooltip" class="hidden absolute -top-2 right-2 bg-slate-900 text-white text-xs px-3 py-1.5 rounded-lg shadow-md z-10 pointer-events-none"></div>
+          <div class="grid grid-cols-11 gap-1.5 sm:gap-2.5 items-end h-52 pt-6 pb-2 px-2 border-b border-slate-200 bg-slate-50/60 rounded-t-xl">
+      `;
+
+      peakHoursData.forEach((item, idx) => {
+        const heightPct = Math.round((item.tx / maxTx) * 100);
+        const barColor = item.peak
+          ? 'bg-gradient-to-t from-amber-600 to-amber-400 hover:from-amber-700 hover:to-amber-500 ring-2 ring-amber-300/60'
+          : 'bg-gradient-to-t from-emerald-700 to-emerald-500 hover:from-emerald-800 hover:to-emerald-600';
+        const textColor = item.peak ? 'text-amber-800 font-extrabold' : 'text-slate-600 font-semibold';
+
+        barsHtml += `
+          <div class="flex flex-col items-center h-full justify-end group cursor-pointer"
+               onmouseenter="showChartTooltip('${item.hour} WIB', ${item.tx}, '${item.omzet}', ${item.peak})"
+               onmouseleave="hideChartTooltip()"
+               onclick="showChartTooltip('${item.hour} WIB', ${item.tx}, '${item.omzet}', ${item.peak})">
+            <span class="text-[11px] ${textColor} mb-1">${item.tx}</span>
+            <div class="w-full max-w-[34px] rounded-t-lg transition-all duration-300 ${barColor}" style="height: ${heightPct}%;"></div>
+          </div>
+        `;
+      });
+
+      barsHtml += `</div><div class="grid grid-cols-11 gap-1.5 sm:gap-2.5 px-2 pt-2 text-center">`;
+      peakHoursData.forEach(item => {
+        barsHtml += `<span class="text-[10px] sm:text-[11px] font-medium ${item.peak ? 'text-amber-800 font-bold' : 'text-slate-500'}">${item.hour}</span>`;
+      });
+      barsHtml += `</div></div>`;
+      container.innerHTML = barsHtml;
+    }
+
+    function showChartTooltip(hour, tx, omzet, isPeak) {
+      const tip = document.getElementById('chart-tooltip');
+      tip.innerHTML = `<strong>${hour}</strong> • ${tx} Transaksi (${omzet}) ${isPeak ? '<span class="text-amber-300 ml-1">[Peak Hour]</span>' : ''}`;
+      tip.classList.remove('hidden');
+    }
+
+    function hideChartTooltip() {
+      document.getElementById('chart-tooltip').classList.add('hidden');
+    }
+
+    // 5. Finished Goods Stock State & Interactive Controls
+    let finishedGoods = [
+      { id: 1, batch: 'KLM-161226-01', name: 'Sirup Jeruk Kalamansi 500 ml', prodDate: '16 Des 2026', expDate: '16 Jun 2027', price: 'Rp 30.000', stock: 64 },
+      { id: 2, batch: 'KLM-151226-02', name: 'Sirup Jeruk Kalamansi 250 ml', prodDate: '15 Des 2026', expDate: '15 Jun 2027', price: 'Rp 18.000', stock: 48 },
+      { id: 3, batch: 'KLM-141226-01', name: 'Sirup Jeruk Kalamansi 1000 ml', prodDate: '14 Des 2026', expDate: '14 Jun 2027', price: 'Rp 45.000', stock: 22 },
+      { id: 4, batch: 'CKL-121226-01', name: 'Cokelat Isi Kalamansi Giwi Gewi', prodDate: '12 Des 2026', expDate: '12 Mar 2027', price: 'Rp 17.000', stock: 30 }
+    ];
+
+    function renderFinishedGoods() {
+      const tbody = document.getElementById('finished-goods-tbody');
+      tbody.innerHTML = finishedGoods.map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-mono font-bold text-emerald-800">${item.batch}</td>
+          <td class="py-3 px-4 font-bold text-slate-900">${item.name}</td>
+          <td class="py-3 px-4 text-slate-600">${item.prodDate}</td>
+          <td class="py-3 px-4 text-slate-700 font-medium">${item.expDate}</td>
+          <td class="py-3 px-4 text-right font-semibold text-slate-800">${item.price}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="px-3 py-1 rounded-full text-xs font-extrabold ${item.stock < 25 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">
+              ${item.stock} pcs
+            </span>
+          </td>
+          <td class="py-3 px-4 text-center">
+            <div class="inline-flex items-center gap-1.5">
+              <button onclick="adjustStock(${item.id}, -1)" class="w-7 h-7 rounded-lg bg-slate-200 hover:bg-red-100 hover:text-red-700 font-bold text-slate-700 transition-colors">-</button>
+              <button onclick="adjustStock(${item.id}, 1)" class="w-7 h-7 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold transition-colors">+</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function adjustStock(id, delta) {
+      const item = finishedGoods.find(g => g.id === id);
+      if (item) {
+        item.stock = Math.max(0, item.stock + delta);
+        renderFinishedGoods();
+        showToast(`Stok ${item.name} diperbarui menjadi ${item.stock} pcs`);
+      }
+    }
+
+    // 6. Add Production Batch Log
+    function addProductionBatch(e) {
+      e.preventDefault();
+      const batch = document.getElementById('prod-batch-code').value.trim();
+      const variant = document.getElementById('prod-variant').value;
+      const inputKg = parseInt(document.getElementById('prod-input-kg').value, 10);
+      const outputBtl = parseInt(document.getElementById('prod-output-btl').value, 10);
+
+      const tbody = document.getElementById('production-log-tbody');
+      const newRow = document.createElement('tr');
+      newRow.className = 'bg-emerald-50/60';
+      newRow.innerHTML = `
+        <td class="py-2.5 px-3 font-mono font-bold text-emerald-800">${batch}</td>
+        <td class="py-2.5 px-3 text-slate-700">${inputKg} kg Jeruk + ${(inputKg * 0.6).toFixed(0)} kg Gula</td>
+        <td class="py-2.5 px-3 text-slate-600">Pasteurisasi 72°C (8 mnt)</td>
+        <td class="py-2.5 px-3 font-bold text-slate-900">${outputBtl} Botol (${variant.replace('Sirup Kalamansi ', '')})</td>
+      `;
+      tbody.insertBefore(newRow, tbody.firstChild);
+
+      // Update finished goods stock if matching variant
+      const targetGood = finishedGoods.find(g => g.name.includes(variant.replace('Sirup Kalamansi ', '')));
+      if (targetGood) {
+        targetGood.stock += outputBtl;
+        targetGood.batch = batch;
+        renderFinishedGoods();
+      }
+
+      showToast(`Batch ${batch} (${outputBtl} botol) berhasil dicatat & ditambahkan ke stok!`);
+    }
+
+    // 7. Interactive EOQ & ROP Calculator
+    function calculateEOQ() {
+      const D = parseFloat(document.getElementById('eoq-d').value) || 0;
+      const S = parseFloat(document.getElementById('eoq-s').value) || 0;
+      const H = parseFloat(document.getElementById('eoq-h').value) || 1;
+      const d = parseFloat(document.getElementById('rop-d').value) || 0;
+      const L = parseFloat(document.getElementById('rop-l').value) || 0;
+
+      const eoq = Math.sqrt((2 * D * S) / H);
+      const rop = d * L;
+      const freq = eoq > 0 ? (D / eoq) : 0;
+
+      document.getElementById('eoq-result').textContent = eoq.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' kg';
+      document.getElementById('eoq-freq').textContent = freq.toLocaleString('id-ID', { maximumFractionDigits: 1 });
+      document.getElementById('rop-result').textContent = rop.toLocaleString('id-ID', { maximumFractionDigits: 0 }) + ' kg';
+    }
+
+    // 8. QR Code & Label Preview Generator
+    let qrInstance = null;
+    function updateLabelPreview() {
+      const variant = document.getElementById('lbl-variant').value;
+      const batch = document.getElementById('lbl-batch').value.trim() || 'KLM-161226-01';
+      const prodDate = document.getElementById('lbl-prod-date').value.trim() || '16 Desember 2026';
+      const expDate = document.getElementById('lbl-exp-date').value.trim() || '16 Juni 2027';
+      const supplier = document.getElementById('lbl-supplier').value.trim() || 'Kelompok Tani Bengkulu';
+
+      document.getElementById('prev-variant').textContent = variant;
+      document.getElementById('prev-batch').textContent = batch;
+      document.getElementById('prev-prod-date').textContent = prodDate;
+      document.getElementById('prev-exp-date').textContent = expDate;
+      document.getElementById('prev-supplier').textContent = supplier;
+
+      const qrContainer = document.getElementById('qrcode-box');
+      qrContainer.innerHTML = '';
+      const tracePayload = `GIWI-GEWI|BATCH:${batch}|PROD:${prodDate}|EXP:${expDate}|ASAL:${supplier}`;
+
+      if (typeof QRCode !== 'undefined') {
+        qrInstance = new QRCode(qrContainer, {
+          text: tracePayload,
+          width: 92,
+          height: 92,
+          colorDark: '#064e3b',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+    }
+
+    // 9. Export Label as PNG Image using Canvas
+    function downloadLabelPNG() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 760;
+      canvas.height = 420;
+      const ctx = canvas.getContext('2d');
+
+      // Background
+      ctx.fillStyle = '#fefce8';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Border
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+
+      // Header Banner
+      ctx.fillStyle = '#14532d';
+      ctx.fillRect(12, 12, canvas.width - 24, 78);
+
+      ctx.fillStyle = '#fcd34d';
+      ctx.font = 'bold 28px Inter, sans-serif';
+      ctx.fillText('GIWI GEWI — SIRUP JERUK KALAMANSI', 34, 52);
+
+      ctx.fillStyle = '#ecfdf5';
+      ctx.font = '600 15px Inter, sans-serif';
+      ctx.fillText('100% Sari Buah Jeruk Kalamansi Asli Bengkulu • Tanpa Pengawet', 34, 76);
+
+      // Badge
+      const variantText = document.getElementById('prev-variant').textContent;
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(545, 28, 180, 36);
+      ctx.fillStyle = '#14532d';
+      ctx.font = 'bold 15px Inter, sans-serif';
+      ctx.fillText(variantText, 560, 51);
+
+      // Details Text
+      const batch = document.getElementById('prev-batch').textContent;
+      const prodDate = document.getElementById('prev-prod-date').textContent;
+      const expDate = document.getElementById('prev-exp-date').textContent;
+      const supplier = document.getElementById('prev-supplier').textContent;
+
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 17px Inter, sans-serif';
+      ctx.fillText(`Kode Batch Produksi : ${batch}`, 36, 132);
+      ctx.fillText(`Tanggal Produksi      : ${prodDate}`, 36, 166);
+
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillText(`Baik Sebelum (Exp)   : ${expDate}`, 36, 200);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '14px Inter, sans-serif';
+      ctx.fillText('Komposisi: Sari jeruk kalamansi segar, gula pasir murni, air RO.', 36, 242);
+      ctx.fillText(`Pemasok Bahan Baku: ${supplier.substring(0, 48)}`, 36, 270);
+      ctx.fillText('Diproduksi Oleh: UMKM Giwi Gewi, Beringin Raya, Kota Bengkulu', 36, 298);
+
+      // Draw QR Code from DOM canvas if available
+      const qrCanvas = document.querySelector('#qrcode-box canvas');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(555, 115, 165, 195);
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(555, 115, 165, 195);
+
+      if (qrCanvas) {
+        ctx.drawImage(qrCanvas, 577, 128, 120, 120);
+      }
+      ctx.fillStyle = '#14532d';
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.fillText('SCAN TRACEABILITY', 574, 272);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '11px Inter, sans-serif';
+      ctx.fillText('Lacak Batch Produksi', 584, 290);
+
+      // Footer
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(12, 355, canvas.width - 24, 53);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '600 14px Inter, sans-serif';
+      ctx.fillText('Saran Penyajian: Campurkan 3 sdm sirup dengan 150 ml air dingin/hangat.', 36, 387);
+
+      const link = document.createElement('a');
+      link.download = `Label_GiwiGewi_${batch}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast(`Gambar label ${batch} berhasil diunduh!`);
+    }
+
+    // Initialize All Components on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderPeakHoursChart();
+      renderFinishedGoods();
+      calculateEOQ();
+      updateLabelPreview();
+    });
+  </script>
+</body>
+</html>
